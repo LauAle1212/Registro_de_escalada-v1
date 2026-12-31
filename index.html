@@ -2,63 +2,305 @@
 <html lang="es">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
 
-    <title>Registro de Escalada</title>
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
 
-    <style>
-        body {
-            background-color: #1C1C1E;
-            color: white;
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            margin: 0;
-            padding: 20px;
-            text-align: center;
-        }
+<title>Registro de Escalada</title>
 
-        h1 {
-            color: #FF9F0A;
-            margin-top: 60px;
-        }
+<style>
 
-        p {
-            color: #AEAEB2;
-            line-height: 1.6;
-        }
+* {
+    box-sizing: border-box;
+}
 
-        .boton {
-            background-color: #30D158;
-            color: black;
-            border: none;
-            border-radius: 10px;
-            padding: 15px 25px;
-            font-size: 17px;
-            font-weight: bold;
-            margin-top: 30px;
-        }
-    </style>
+body {
+    background: #1C1C1E;
+    color: white;
+    font-family: -apple-system, sans-serif;
+    margin: 0;
+    padding: 15px;
+    text-align: center;
+}
+
+h1 {
+    color: #FF9F0A;
+    font-size: 25px;
+}
+
+p {
+    color: #AEAEB2;
+}
+
+button, .boton-foto {
+    display: inline-block;
+    background: #3A3A3C;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 13px 16px;
+    font-size: 15px;
+    margin: 5px;
+    cursor: pointer;
+}
+
+.boton-foto {
+    background: #30D158;
+    color: black;
+    font-weight: bold;
+}
+
+input[type="file"] {
+    display: none;
+}
+
+#contenedor {
+    display: none;
+    width: 100%;
+    margin-top: 20px;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    background: #2C2C2E;
+    touch-action: none;
+}
+
+.controles {
+    margin-top: 15px;
+}
+
+#estado {
+    color: #AEAEB2;
+    font-size: 13px;
+}
+
+</style>
 </head>
 
 <body>
 
-    <h1>🧗 Registro de Escalada</h1>
+<h1>🧗 Registro de Escalada</h1>
 
-    <p>
-        Registra tus rutas, dibuja tus trazados
-        y guarda tus ascensos.
-    </p>
+<p>Selecciona una fotografía y dibuja tu ruta.</p>
 
-    <button class="boton" onclick="saludar()">
-        Comenzar
-    </button>
+<label for="foto" class="boton-foto">
+📷 Seleccionar fotografía
+</label>
 
-    <script>
-        function saludar() {
-            alert("¡Bienvenida a tu registro de escalada!");
-        }
-    </script>
+<input
+type="file"
+id="foto"
+accept="image/*">
+
+<div id="contenedor">
+
+<canvas id="lienzo"></canvas>
+
+<div class="controles">
+
+<button id="deshacer">
+↩️ Deshacer
+</button>
+
+<button id="borrar">
+🗑️ Borrar
+</button>
+
+</div>
+
+</div>
+
+<p id="estado">Esperando fotografía...</p>
+
+<script>
+
+const inputFoto = document.getElementById("foto");
+const canvas = document.getElementById("lienzo");
+const ctx = canvas.getContext("2d");
+
+const contenedor = document.getElementById("contenedor");
+const estado = document.getElementById("estado");
+
+let imagen = null;
+let trazos = [];
+let trazoActual = [];
+let dibujando = false;
+
+inputFoto.addEventListener("change", function(event) {
+
+    const archivo = event.target.files[0];
+
+    if (!archivo) return;
+
+    const url = URL.createObjectURL(archivo);
+
+    const nuevaImagen = new Image();
+
+    nuevaImagen.onload = function() {
+
+        imagen = nuevaImagen;
+
+        canvas.width = imagen.naturalWidth;
+        canvas.height = imagen.naturalHeight;
+
+        trazos = [];
+        trazoActual = [];
+
+        contenedor.style.display = "block";
+
+        estado.textContent = "Dibuja tu ruta con el dedo.";
+
+        redibujar();
+
+        URL.revokeObjectURL(url);
+    };
+
+    nuevaImagen.onerror = function() {
+        estado.textContent = "No se pudo abrir la fotografía.";
+        URL.revokeObjectURL(url);
+    };
+
+    nuevaImagen.src = url;
+
+});
+
+function obtenerPunto(event) {
+
+    const rect = canvas.getBoundingClientRect();
+
+    const x = (event.clientX - rect.left) / rect.width;
+    const y = (event.clientY - rect.top) / rect.height;
+
+    return {
+        x: Math.max(0, Math.min(1, x)),
+        y: Math.max(0, Math.min(1, y))
+    };
+}
+
+canvas.addEventListener("pointerdown", function(event) {
+
+    if (!imagen) return;
+
+    dibujando = true;
+
+    trazoActual = [obtenerPunto(event)];
+
+    canvas.setPointerCapture(event.pointerId);
+
+    redibujar();
+});
+
+canvas.addEventListener("pointermove", function(event) {
+
+    if (!dibujando) return;
+
+    trazoActual.push(obtenerPunto(event));
+
+    redibujar();
+});
+
+function terminarTrazo() {
+
+    if (!dibujando) return;
+
+    dibujando = false;
+
+    if (trazoActual.length > 1) {
+        trazos.push([...trazoActual]);
+    }
+
+    trazoActual = [];
+
+    redibujar();
+}
+
+canvas.addEventListener("pointerup", terminarTrazo);
+canvas.addEventListener("pointercancel", terminarTrazo);
+
+function dibujarTrazo(trazo) {
+
+    if (trazo.length < 2) return;
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+        trazo[0].x * canvas.width,
+        trazo[0].y * canvas.height
+    );
+
+    for (let i = 1; i < trazo.length; i++) {
+
+        ctx.lineTo(
+            trazo[i].x * canvas.width,
+            trazo[i].y * canvas.height
+        );
+    }
+
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    const grosor = Math.max(
+        6,
+        Math.min(canvas.width, canvas.height) * 0.009
+    );
+
+    ctx.strokeStyle = "white";
+    ctx.lineWidth = grosor * 1.6;
+    ctx.stroke();
+
+    ctx.strokeStyle = "#FF3B30";
+    ctx.lineWidth = grosor;
+    ctx.stroke();
+}
+
+function redibujar() {
+
+    if (!imagen) return;
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    ctx.drawImage(
+        imagen,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    trazos.forEach(dibujarTrazo);
+
+    dibujarTrazo(trazoActual);
+}
+
+document.getElementById("deshacer")
+.addEventListener("click", function() {
+
+    if (trazos.length > 0) {
+        trazos.pop();
+        redibujar();
+    }
+});
+
+document.getElementById("borrar")
+.addEventListener("click", function() {
+
+    trazos = [];
+    trazoActual = [];
+
+    redibujar();
+});
+
+</script>
 
 </body>
 </html>
