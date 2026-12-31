@@ -268,6 +268,41 @@ Generar imagen
 
 <div id="resultado"></div>
 
+<section id="imagenFinal" style="display:none; margin-top:25px;">
+
+    <h2>Fotografía terminada</h2>
+
+    <img
+        id="vistaPrevia"
+        alt="Fotografía de la ruta con sus datos"
+        style="width:100%; border-radius:12px;"
+    >
+
+    <a
+        id="descargar"
+        download="registro-escalada.png"
+        style="
+            display:block;
+            background:#30D158;
+            color:black;
+            padding:16px;
+            border-radius:10px;
+            margin-top:15px;
+            font-weight:bold;
+            text-decoration:none;
+        "
+    >
+        Guardar imagen
+    </a>
+
+    <p>
+        Si Safari abre la fotografía en lugar de descargarla,
+        mantenla presionada y selecciona Guardar en Fotos.
+    </p>
+
+</section>
+
+
 <script>
 
 const inputFoto = document.getElementById("foto");
@@ -493,37 +528,275 @@ botonesEstrellas.forEach(function(boton) {
     });
 });
 
+// GENERAR FOTOGRAFÍA FINAL
+
 document.getElementById("generar")
 .addEventListener("click", function() {
 
-    const ruta = document.getElementById("ruta").value;
-    const sector = document.getElementById("sector").value;
-    const zona = document.getElementById("zona").value;
-    const grado = document.getElementById("grado").value;
-    const estilo = document.getElementById("estilo").value;
+    if (!imagen) {
+        alert("Primero selecciona una fotografía.");
+        return;
+    }
 
-    const estrellas =
-        "★".repeat(calificacion) +
-        "☆".repeat(5 - calificacion);
+    const ruta =
+        document.getElementById("ruta").value.trim()
+        || "Ruta sin nombre";
 
-    const resultado = document.getElementById("resultado");
+    const sector =
+        document.getElementById("sector").value.trim()
+        || "Sin sector";
 
-    resultado.style.display = "block";
+    const zona =
+        document.getElementById("zona").value.trim()
+        || "Sin zona";
 
-    resultado.textContent =
-        `Ruta: ${ruta || "Sin nombre"}\n` +
-        `Sector: ${sector || "Sin sector"}\n` +
-        `Zona: ${zona || "Sin zona"}\n` +
-        `Grado: ${grado || "S/G"}\n` +
-        `Intentos: ${numeroIntentos}\n` +
-        `Resultado: ${estilo}\n` +
-        `Calificación: ${estrellas}`;
+    const grado =
+        document.getElementById("grado").value.trim()
+        || "S/G";
 
-    resultado.style.whiteSpace = "pre-line";
+    const estilo =
+        document.getElementById("estilo").value;
 
-    resultado.scrollIntoView({
-        behavior: "smooth"
+    const fecha = new Date().toLocaleDateString("es-MX", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric"
     });
+
+    // CREAR LIENZO INDEPENDIENTE
+
+    const finalCanvas = document.createElement("canvas");
+
+    finalCanvas.width = canvas.width;
+    finalCanvas.height = canvas.height;
+
+    const fctx = finalCanvas.getContext("2d");
+
+    const w = finalCanvas.width;
+    const h = finalCanvas.height;
+
+    // COPIAR FOTOGRAFÍA Y TRAZOS
+
+    redibujar();
+
+    fctx.drawImage(canvas, 0, 0);
+
+    // MEDIDAS DE LA ETIQUETA
+
+    const escala = Math.max(24, w * 0.032);
+    const pad = w * 0.04;
+
+    const margen = pad * 1.7;
+
+    const altoTarjeta = escala * 7.6;
+
+    const xTarjeta = pad;
+    const yTarjeta = h - altoTarjeta - pad;
+
+    const anchoTarjeta = w - pad * 2;
+
+    // TARJETA OSCURA
+
+    fctx.fillStyle = "rgba(18,18,20,0.85)";
+
+    fctx.beginPath();
+
+    fctx.roundRect(
+        xTarjeta,
+        yTarjeta,
+        anchoTarjeta,
+        altoTarjeta,
+        pad * 0.6
+    );
+
+    fctx.fill();
+
+    // POSICIÓN DEL TEXTO
+
+    let tx = margen;
+    let ty = yTarjeta + pad * 0.65;
+
+    fctx.textBaseline = "top";
+
+    // NOMBRE DE LA RUTA
+
+    fctx.fillStyle = "white";
+
+    fctx.font =
+        `bold ${escala * 1.35}px Arial`;
+
+    fctx.fillText(
+        ruta,
+        tx,
+        ty,
+        w * 0.62
+    );
+
+    // GRADO DE DIFICULTAD
+
+    fctx.fillStyle = "#FF9F0A";
+
+    fctx.font =
+        `bold ${escala * 1.25}px Arial`;
+
+    const anchoGrado =
+        fctx.measureText(grado).width;
+
+    fctx.fillText(
+        grado,
+        w - margen - anchoGrado,
+        ty
+    );
+
+    // SECTOR Y ZONA
+
+    ty += escala * 1.65;
+
+    fctx.fillStyle = "#C8C8CD";
+
+    fctx.font =
+        `${escala * 0.85}px Arial`;
+
+    fctx.fillText(
+        `${sector}  •  ${zona}`,
+        tx,
+        ty,
+        w - margen * 2
+    );
+
+    // RESULTADO E INTENTOS
+
+    ty += escala * 1.45;
+
+    const textoIntentos =
+        numeroIntentos === 1
+        ? "1 intento"
+        : `${numeroIntentos} intentos`;
+
+    fctx.fillStyle = "#30D158";
+
+    fctx.font =
+        `bold ${escala * 0.85}px Arial`;
+
+    fctx.fillText(
+        `${estilo.toUpperCase()} | ${textoIntentos} | ${fecha}`,
+        tx,
+        ty,
+        w - margen * 2
+    );
+
+    // CALIFICACIÓN
+
+    ty += escala * 1.35;
+
+    fctx.fillStyle = "#FF9F0A";
+
+    fctx.font =
+        `bold ${escala * 0.85}px Arial`;
+
+    fctx.fillText(
+        "Calificación:",
+        tx,
+        ty
+    );
+
+    const anchoTexto =
+        fctx.measureText("Calificación:").width;
+
+    const radio = Math.max(8, escala * 0.36);
+
+    const inicioX =
+        tx + anchoTexto + radio * 1.6;
+
+    const centroY =
+        ty + escala * 0.42;
+
+    // FUNCIÓN PARA DIBUJAR ESTRELLAS
+
+    function dibujarEstrella(cx, cy, rellena) {
+
+        fctx.beginPath();
+
+        for (let i = 0; i < 10; i++) {
+
+            const angulo =
+                (-90 + i * 36) * Math.PI / 180;
+
+            const r =
+                i % 2 === 0
+                ? radio
+                : radio * 0.45;
+
+            const x =
+                cx + Math.cos(angulo) * r;
+
+            const y =
+                cy + Math.sin(angulo) * r;
+
+            if (i === 0) {
+                fctx.moveTo(x, y);
+            } else {
+                fctx.lineTo(x, y);
+            }
+        }
+
+        fctx.closePath();
+
+        fctx.strokeStyle = "#FF9F0A";
+        fctx.lineWidth = Math.max(2, radio * 0.15);
+
+        if (rellena) {
+            fctx.fillStyle = "#FF9F0A";
+            fctx.fill();
+        }
+
+        fctx.stroke();
+    }
+
+    // DIBUJAR LAS CINCO ESTRELLAS
+
+    for (let i = 0; i < 5; i++) {
+
+        dibujarEstrella(
+            inicioX + i * radio * 2.5,
+            centroY,
+            i < calificacion
+        );
+    }
+
+    // GENERAR ARCHIVO PNG
+
+    finalCanvas.toBlob(function(blob) {
+
+        if (!blob) {
+            alert("No se pudo generar la imagen.");
+            return;
+        }
+
+        if (window.imagenAnteriorURL) {
+            URL.revokeObjectURL(window.imagenAnteriorURL);
+        }
+
+        const url = URL.createObjectURL(blob);
+
+        window.imagenAnteriorURL = url;
+
+        document.getElementById("vistaPrevia").src = url;
+
+        document.getElementById("descargar").href = url;
+
+        document.getElementById("imagenFinal").style.display =
+            "block";
+
+        document.getElementById("resultado").style.display =
+            "none";
+
+        document.getElementById("imagenFinal").scrollIntoView({
+            behavior: "smooth"
+        });
+
+    }, "image/png");
+
 });
 
 </script>
