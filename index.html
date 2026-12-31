@@ -79,6 +79,78 @@ canvas {
     font-size: 13px;
 }
 
+#formulario {
+    display: none;
+    margin-top: 25px;
+    text-align: left;
+}
+
+.campo {
+    margin-bottom: 18px;
+}
+
+.campo label {
+    display: block;
+    color: #AEAEB2;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.campo input,
+.campo select {
+    width: 100%;
+    padding: 13px;
+    border-radius: 8px;
+    border: none;
+    font-size: 16px;
+    background: white;
+    color: black;
+}
+
+.intentos {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 25px;
+}
+
+.intentos span {
+    font-size: 25px;
+    font-weight: bold;
+}
+
+.estrellas {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+.estrella {
+    font-size: 38px;
+    color: #FF9F0A;
+    background: transparent;
+    padding: 5px;
+    margin: 0;
+}
+
+#generar {
+    width: 100%;
+    background: #30D158;
+    color: black;
+    font-weight: bold;
+    margin: 20px 0;
+}
+
+#resultado {
+    display: none;
+    background: #2C2C2E;
+    padding: 15px;
+    border-radius: 10px;
+    margin-top: 20px;
+    text-align: left;
+}
+
 </style>
 </head>
 
@@ -117,6 +189,85 @@ accept="image/*">
 
 <p id="estado">Esperando fotografía...</p>
 
+<section id="formulario">
+
+<div class="campo">
+<label for="ruta">NOMBRE DE LA RUTA</label>
+<input id="ruta" placeholder="Ej. El Gran Techo">
+</div>
+
+<div class="campo">
+<label for="sector">SECTOR</label>
+<input id="sector" placeholder="Ej. Pared Principal">
+</div>
+
+<div class="campo">
+<label for="zona">ZONA DE ESCALADA</label>
+<input id="zona" placeholder="Ej. Jilotepec / Peñoles">
+</div>
+
+<div class="campo">
+<label for="grado">NIVEL DE DIFICULTAD</label>
+<input id="grado" placeholder="Ej. 5.12b / 7b / V6">
+</div>
+
+<div class="campo">
+
+<label>NÚMERO DE INTENTOS</label>
+
+<div class="intentos">
+
+<button id="menos">−</button>
+
+<span id="numeroIntentos">1</span>
+
+<button id="mas">+</button>
+
+</div>
+
+</div>
+
+<div class="campo">
+
+<label for="estilo">RESULTADO FINAL</label>
+
+<select id="estilo">
+
+<option>Encadene (A vista / Flash)</option>
+<option>Punto rojo</option>
+<option>Punto rosa</option>
+<option>Proyecto</option>
+<option>De yoyó</option>
+<option>Intento</option>
+
+</select>
+
+</div>
+
+<div class="campo">
+
+<label>CALIFICACIÓN DE LA RUTA:</label>
+
+<div class="estrellas" id="estrellas">
+
+<button class="estrella" data-valor="1">☆</button>
+<button class="estrella" data-valor="2">☆</button>
+<button class="estrella" data-valor="3">☆</button>
+<button class="estrella" data-valor="4">☆</button>
+<button class="estrella" data-valor="5">☆</button>
+
+</div>
+
+</div>
+
+<button id="generar">
+Generar imagen
+</button>
+
+</section>
+
+<div id="resultado"></div>
+
 <script>
 
 const inputFoto = document.getElementById("foto");
@@ -124,12 +275,16 @@ const canvas = document.getElementById("lienzo");
 const ctx = canvas.getContext("2d");
 
 const contenedor = document.getElementById("contenedor");
+const formulario = document.getElementById("formulario");
 const estado = document.getElementById("estado");
 
 let imagen = null;
 let trazos = [];
 let trazoActual = [];
 let dibujando = false;
+
+let numeroIntentos = 1;
+let calificacion = 0;
 
 inputFoto.addEventListener("change", function(event) {
 
@@ -152,6 +307,7 @@ inputFoto.addEventListener("change", function(event) {
         trazoActual = [];
 
         contenedor.style.display = "block";
+        formulario.style.display = "block";
 
         estado.textContent = "Dibuja tu ruta con el dedo.";
 
@@ -298,6 +454,76 @@ document.getElementById("borrar")
     trazoActual = [];
 
     redibujar();
+});
+
+document.getElementById("menos")
+.addEventListener("click", function() {
+
+    numeroIntentos = Math.max(1, numeroIntentos - 1);
+
+    document.getElementById("numeroIntentos").textContent =
+        numeroIntentos;
+});
+
+document.getElementById("mas")
+.addEventListener("click", function() {
+
+    numeroIntentos++;
+
+    document.getElementById("numeroIntentos").textContent =
+        numeroIntentos;
+});
+
+const botonesEstrellas =
+    document.querySelectorAll(".estrella");
+
+botonesEstrellas.forEach(function(boton) {
+
+    boton.addEventListener("click", function() {
+
+        calificacion = Number(boton.dataset.valor);
+
+        botonesEstrellas.forEach(function(estrella) {
+
+            const valor = Number(estrella.dataset.valor);
+
+            estrella.textContent =
+                valor <= calificacion ? "★" : "☆";
+        });
+    });
+});
+
+document.getElementById("generar")
+.addEventListener("click", function() {
+
+    const ruta = document.getElementById("ruta").value;
+    const sector = document.getElementById("sector").value;
+    const zona = document.getElementById("zona").value;
+    const grado = document.getElementById("grado").value;
+    const estilo = document.getElementById("estilo").value;
+
+    const estrellas =
+        "★".repeat(calificacion) +
+        "☆".repeat(5 - calificacion);
+
+    const resultado = document.getElementById("resultado");
+
+    resultado.style.display = "block";
+
+    resultado.textContent =
+        `Ruta: ${ruta || "Sin nombre"}\n` +
+        `Sector: ${sector || "Sin sector"}\n` +
+        `Zona: ${zona || "Sin zona"}\n` +
+        `Grado: ${grado || "S/G"}\n` +
+        `Intentos: ${numeroIntentos}\n` +
+        `Resultado: ${estilo}\n` +
+        `Calificación: ${estrellas}`;
+
+    resultado.style.whiteSpace = "pre-line";
+
+    resultado.scrollIntoView({
+        behavior: "smooth"
+    });
 });
 
 </script>
